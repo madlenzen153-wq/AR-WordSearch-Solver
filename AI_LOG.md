@@ -22,54 +22,6 @@
 - Otsu selected as the initial thresholding method.
 - Adaptive Thresholding retained for non-uniform lighting conditions.
 
-**Limitation:** Results are based on one test image. Further evaluation under noise, motion blur, and varying illumination is required.## Experiment: Preprocessing Filters Benchmark
-
-**Dataset:** example_1.png
-
-### Results
-
-| Method | Time (ms) | PSNR (dB) |
-|---|---:|---:|
-| Gaussian | 1.373 | 25.956 |
-| Median | 17.787 | 29.820 |
-| Bilateral | 19.171 | 39.028 |
-
-### Visual observations
-- All three filtered images preserved readable letters.
-- No significant visual differences were observed.
-- No noticeable loss of internal letter details.
-- Otsu and Adaptive Thresholding did not produce visible letter merging or distortion in this test.
-
-### Decision
-- Gaussian Blur selected as the initial default due to its low execution time.
-- Median and Bilateral retained as alternative filters.
-- Otsu selected as the initial thresholding method.
-- Adaptive Thresholding retained for non-uniform lighting conditions.
-
-**Limitation:** Results are based on one test image. Further evaluation under noise, motion blur, and varying illumination is required.## Experiment: Preprocessing Filters Benchmark
-
-**Dataset:** example_1.png
-
-### Results
-
-| Method | Time (ms) | PSNR (dB) |
-|---|---:|---:|
-| Gaussian | 1.373 | 25.956 |
-| Median | 17.787 | 29.820 |
-| Bilateral | 19.171 | 39.028 |
-
-### Visual observations
-- All three filtered images preserved readable letters.
-- No significant visual differences were observed.
-- No noticeable loss of internal letter details.
-- Otsu and Adaptive Thresholding did not produce visible letter merging or distortion in this test.
-
-### Decision
-- Gaussian Blur selected as the initial default due to its low execution time.
-- Median and Bilateral retained as alternative filters.
-- Otsu selected as the initial thresholding method.
-- Adaptive Thresholding retained for non-uniform lighting conditions.
-
 **Limitation:** Results are based on one test image. Further evaluation under noise, motion blur, and varying illumination is required.
 
 ## Experiment: Synthetic Motion Blur
@@ -90,7 +42,7 @@
 ### Decision
 - Use Laplacian Variance as a blur-quality indicator.
 - Avoid applying Gaussian smoothing blindly to every frame.
-- Introduce blur gating before OCR: defer recognition when the frame is too blurry.
+- Apply a blur gate: in the current version it rejects tracking on blurry frames; it does not gate the first OCR pass.
 - Re-evaluate the blur threshold using real camera footage.
 
 **Limitation:** Motion blur was synthetically generated. Real camera motion and lighting conditions still need testing.
@@ -171,7 +123,7 @@ The original orientation-sensitive matcher was tested using rotated glyphs:
 ### Conclusion
 Optional rotation-invariant matching was implemented and successfully tested without changing the default recognition behavior.
 
-## Final Integration Validation
+## Final Integration Validation (earlier version, before the latest fixes)
 
 **Date:** December 26, 2026
 
@@ -218,12 +170,31 @@ The measured video processing speed was close to, but slightly below, the 15 FPS
 - OCR correction visualization was verified.
 - Existing unit tests and experimental scripts were retained for reproducibility.
 
-## AI-assisted fixes before submission
+## Fixes Before Submission
 
-**Tool:** Claude (AI assistant).
+- Grid detection now finds the frame inside the paper edge, tries four orientations and rejects false grids. This replaces per-letter rotation matching for rotated sheets.
+- Test suite: 127 passed.
+- Updated measurements are in `measurements.json`.
 
-**Used for:** grid detection inside the paper edge, four-orientation search, false-grid rejection, angle-based corner ordering, CLI options, status bar, new tests, `experiments/report_metrics.py` and a draft of the report.
+## AI Usage
 
-**Team review (accepted / rejected):** TO BE COMPLETED BY THE TEAM.
+**Tools:** Claude and ChatGPT. Because of limited time, we relied on them heavily, including code generation.
 
-**Earlier AI use (per task):** TO BE COMPLETED BY THE TEAM.
+| Task | Tools used |
+|---|---|
+| T1 Video pipeline and preprocessing | Claude, ChatGPT |
+| T2 Grid detection and perspective | Claude, ChatGPT |
+| T3 Letter recognition and word search | Claude, ChatGPT |
+| T4 Tracking and robustness | Claude, ChatGPT |
+| T5 AR overlay and integration | Claude, ChatGPT |
+| Tests, documentation and report | Claude, ChatGPT |
+
+**Final fixes (Claude):** grid detection, four-orientation search, false-grid rejection, corner ordering, CLI options, status bar, new tests, `experiments/report_metrics.py` and a draft of the report.
+
+**Accepted:** the final fixes, after running the test suite (127 passed).
+
+
+**Camera test:** Tested on a live webcam with a printed puzzle. The grid was detected and words were drawn on the sheet.
+
+
+**Not implemented:** per-cell hand occlusion masking, multi-frame letter voting and automatic detection of a replaced sheet.
