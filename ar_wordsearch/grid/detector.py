@@ -5,31 +5,24 @@ import numpy as np
 
 def order_corners(points):
     """
-    Arrange four points in this order:
-    top-left, top-right, bottom-right, bottom-left.
+    Order four points clockwise (on screen), starting near the top-left.
+    Sorting by angle around the centroid stays valid at any rotation.
     """
     points = np.asarray(points, dtype=np.float32).reshape(4, 2)
-
-    ordered = np.zeros((4, 2), dtype=np.float32)
-
-    sums = points.sum(axis=1)
-    differences = np.diff(points, axis=1).reshape(-1)
-
-    ordered[0] = points[np.argmin(sums)]       # Top-left
-    ordered[2] = points[np.argmax(sums)]       # Bottom-right
-    ordered[1] = points[np.argmin(differences)]  # Top-right
-    ordered[3] = points[np.argmax(differences)]  # Bottom-left
-
-    return ordered
+    center = points.mean(axis=0)
+    angles = np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0])
+    ordered = points[np.argsort(angles)]
+    start = int(np.argmin(ordered.sum(axis=1)))
+    return np.roll(ordered, -start, axis=0)
 
 
 def get_contours(binary_image):
     """
-    Extract external contours from a binary image.
+    Extract all contours (the grid frame lies inside the paper edge) from a binary image.
     """
     contours, _ = cv2.findContours(
         binary_image,
-        cv2.RETR_EXTERNAL,
+        cv2.RETR_LIST,
         cv2.CHAIN_APPROX_SIMPLE
     )
 

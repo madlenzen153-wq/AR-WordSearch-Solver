@@ -1,0 +1,51 @@
+{
+  "reader": {
+    "cells": 1040,
+    "accuracy": 0.9846153846153847,
+    "top_errors": [
+      [
+        "D->O",
+        5
+      ],
+      [
+        "H->N",
+        5
+      ],
+      [
+        "M->H",
+        2
+      ],
+      [
+        "Q->O",
+        2
+      ],
+      [
+        "G->O",
+        1
+      ]
+    ]
+  },
+  "filters": {
+    "gaussian": {
+      "ms": 3.6173440000055734,
+      "psnr": 26.011823867738443
+    },
+    "median": {
+      "ms": 3.8286890000023277,
+      "psnr": 29.85569216860705
+    },
+    "bilateral": {
+      "ms": 36.81490299999268,
+      "psnr": 39.086893423099454
+    }
+  },
+  "min_cell_px": 22.51078987121582,
+  "max_tilt_deg": 60,
+  "corner_error_px": 0.6643742869297663,
+  "solved_uneven_light": true,
+  "solved_motion_blur": {
+    "5": true,
+    "11": false,
+    "21": false
+  }
+}

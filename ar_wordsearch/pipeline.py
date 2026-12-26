@@ -1,5 +1,6 @@
 
 import cv2
+import numpy as np
 
 from ar_wordsearch.grid.detector import get_quad_candidates
 from ar_wordsearch.grid.rectifier import rectify_grid
@@ -12,7 +13,7 @@ from ar_wordsearch.search.engine import load_words
 class WordSearchPipeline:
 
     def __init__(self, words_path, output_size=800):
-        self.last_dimension_size = None
+        self.last_rotation = 0
         self.words = load_words(words_path)
         self.output_size = output_size
 
@@ -62,74 +63,34 @@ class WordSearchPipeline:
             }
 
         
-        # 3. Perspective correction
-        # Try candidates from largest to smallest.
-        # Skip candidates with invalid corners.
-        warped = None
-        H = None
-        H_inv = None
-        refined_corners = None
-        selected_candidate = None
-        rejected_candidates = []
-
+        # Keep the three largest distinct quads (a thick frame line yields
+        # two nearly identical contours), then try the smaller ones first.
+        unique = []
         for candidate in candidates:
-            try:
-                candidate_warped, candidate_H, candidate_H_inv, candidate_corners = (
-                    rectify_grid(
+            if all(
+                np.abs(candidate["corners"] - other["corners"]).max() > 20
+                for other in unique
+            ):
+                unique.append(candidate)
+        unique = unique[:3][::-1]
+
+        # 3 + 4. Try each orientation of each candidate and keep the best.
+        rotations = [self.last_rotation] + [
+            k for k in range(4) if k != self.last_rotation
+        ]
+        best_result = None
+
+        for k in rotations:
+            for candidate in unique:
+                try:
+                    warped, H, H_inv, corners = rectify_grid(
                         gray,
-                        candidate["corners"],
+                        np.roll(candidate["corners"], -k, axis=0),
                         output_size=self.output_size
                     )
-                )
+                except (ValueError, cv2.error):
+                    continue
 
-                warped = candidate_warped
-                H = candidate_H
-                H_inv = candidate_H_inv
-                refined_corners = candidate_corners
-                selected_candidate = candidate
-                break
-
-            except (ValueError, cv2.error) as exc:
-                rejected_candidates.append(str(exc))
-                continue
-
-        if selected_candidate is None:
-            return {
-                "success": False,
-                "reason": (
-                    "No valid grid candidate. "
-                    + "; ".join(rejected_candidates)
-                )
-            }
-
-
-        
-        # 4. Automatic dimension inference
-        if self.last_dimension_size is None:
-            best, all_results = infer_grid_dimensions(
-                warped=warped,
-                templates=self.templates,
-                words=self.words,
-                prepared_templates=self.prepared_templates
-            )
-        else:
-            size = self.last_dimension_size
-
-            best, all_results = infer_grid_dimensions(
-                warped=warped,
-                templates=self.templates,
-                words=self.words,
-                prepared_templates=self.prepared_templates,
-                min_size=size,
-                max_size=size
-            )
-
-            # If confidence or word detection is weak,
-            # retry all supported dimensions.
-            if (
-                best["mean_confidence"] < 0.80
-                or best["word_coverage"] < 0.50
-            ):
                 best, all_results = infer_grid_dimensions(
                     warped=warped,
                     templates=self.templates,
@@ -137,21 +98,41 @@ class WordSearchPipeline:
                     prepared_templates=self.prepared_templates
                 )
 
-        self.last_dimension_size = best["size"]
+                # Rejection: a real grid contains listed words,
+                # or is read with very high confidence.
+                confidence = best["mean_confidence"]
+                if not (
+                    (best["found"] and confidence >= 0.70)
+                    or confidence >= 0.90
+                ):
+                    continue
 
-        return {
-            "success": True,
-            "original": image,
-            "warped": warped,
-            "homography": H,
-            "inverse_homography": H_inv,
-            "corners": refined_corners,
-            "dimensions": best["size"],
-            "grid": best["grid"],
-            "found": best["found"],
-            "not_found": best["not_found"],
-            "corrections": best.get("corrections", []),
-            "confidence": best["mean_confidence"],
-            "dimension_score": best["score"],
-            "all_dimension_results": all_results
-        }
+                if best_result is None or best["score"] > best_result["dimension_score"]:
+                    best_result = {
+                        "success": True,
+                        "original": image,
+                        "warped": warped,
+                        "homography": H,
+                        "inverse_homography": H_inv,
+                        "corners": corners,
+                        "rotation": k,
+                        "dimensions": best["size"],
+                        "grid": best["grid"],
+                        "found": best["found"],
+                        "not_found": best["not_found"],
+                        "corrections": best.get("corrections", []),
+                        "confidence": confidence,
+                        "dimension_score": best["score"],
+                        "all_dimension_results": all_results
+                    }
+
+                # Strong reading: stop searching.
+                if best["word_coverage"] >= 0.70 and confidence >= 0.83:
+                    self.last_rotation = k
+                    return best_result
+
+        if best_result is None:
+            return {"success": False, "reason": "No grid found"}
+
+        self.last_rotation = best_result["rotation"]
+        return best_result

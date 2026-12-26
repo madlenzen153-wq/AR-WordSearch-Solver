@@ -1,10 +1,15 @@
 
+import logging
+
 from ar_wordsearch.ocr.reader import recognize_cell
 from ar_wordsearch.search.engine import (
     DIRECTIONS,
     SearchMatch,
     search_words,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def find_probable_word(grid, predictions_grid, word):
@@ -271,7 +276,7 @@ def infer_grid_dimensions(
 
         results.append(result)
 
-        print(
+        logger.debug(
             f"{size}x{size} | "
             f"confidence={result['mean_confidence']:.4f} | "
             f"words={len(result['found'])}/{len(words)} | "

@@ -66,8 +66,8 @@ AR_WordSearch_Final/
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd AR_WordSearch_Final
+git clone https://github.com/madlenzen153-wq/AR-WordSearch-Solver.git
+cd AR-WordSearch-Solver
 ```
 
 ### 2. Create a virtual environment
@@ -95,8 +95,10 @@ The application accepts three input modes.
 ### 1. Webcam
 
 ```bash
-python -m ar_wordsearch --source camera
+python -m ar_wordsearch --source 0 --words data/words.txt
 ```
+
+Add `--mirror` if the webcam image is flipped, and `--debug` to see the rectified grid.
 
 ### 2. Video file
 
@@ -134,6 +136,7 @@ Each target word should be written on a separate line. The application is design
 | `P` | Pause / Resume |
 | `Q` | Quit |
 | `S` | Save snapshot |
+| `R` | Reset |
 
 ## Computer Vision Pipeline
 
@@ -155,7 +158,7 @@ Run the test suite with:
 pytest -v
 ```
 
-The project currently includes 119 passing automated tests.
+The project currently includes 127 passing automated tests.
 
 The tests cover grid detection, OCR matching, rotation handling, data models, and word-search functionality.
 
@@ -172,16 +175,15 @@ The following are observed results from development tests, not guaranteed perfor
 | Video input | 63 frames processed |
 | Image folder | Two images processed sequentially |
 
-### Video Performance
+### Robustness
 
-One tested video produced:
-
-- Median processing time: **68.32 ms**
-- Median processing FPS: **14.64**
-
-Performance depends on the input, hardware, and processing state.
+Synthetic tests solve the puzzle at 0°, 45°, 90°, 180° and 270°. See `measurements.json` (`python experiments/report_metrics.py`).
 
 ## Limitations
+
+- No per-cell hand occlusion masking or multi-frame letter voting.
+- Replacing the sheet during tracking requires pressing `R`.
+- A first detection of a strongly rotated sheet can take a few seconds.
 
 - Recognition accuracy depends on image quality, lighting, font style, and perspective.
 - Unusual or heavily distorted characters may be misclassified.
@@ -191,7 +193,3 @@ Performance depends on the input, hardware, and processing state.
 ## AI Usage Documentation
 
 Development experiments, optimization decisions, and AI-assisted work are documented in `AI_LOG.md`.
-
-## License
-
-Add an appropriate license before publishing the repository publicly.

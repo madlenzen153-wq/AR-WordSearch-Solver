@@ -135,7 +135,6 @@ Improve template matching performance while preserving recognition accuracy.
 Vectorized template matching was integrated successfully.
 Recognition predictions remained unchanged in the 100-cell comparison.
 
-
 ## OCR Rotation-Invariant Matching
 
 ### Objective
@@ -171,6 +170,7 @@ The original orientation-sensitive matcher was tested using rotated glyphs:
 
 ### Conclusion
 Optional rotation-invariant matching was implemented and successfully tested without changing the default recognition behavior.
+
 ## Final Integration Validation
 
 **Date:** December 26, 2026
@@ -218,3 +218,12 @@ The measured video processing speed was close to, but slightly below, the 15 FPS
 - OCR correction visualization was verified.
 - Existing unit tests and experimental scripts were retained for reproducibility.
 
+## AI-assisted fixes before submission
+
+**Tool:** Claude (AI assistant).
+
+**Used for:** grid detection inside the paper edge, four-orientation search, false-grid rejection, angle-based corner ordering, CLI options, status bar, new tests, `experiments/report_metrics.py` and a draft of the report.
+
+**Team review (accepted / rejected):** TO BE COMPLETED BY THE TEAM.
+
+**Earlier AI use (per task):** TO BE COMPLETED BY THE TEAM.
